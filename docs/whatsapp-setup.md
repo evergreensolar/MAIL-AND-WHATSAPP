@@ -1,52 +1,67 @@
 # WhatsApp সেটআপ (Meta Cloud API)
 
-এই গাইড Phase 1-এর জন্য: নম্বর যুক্ত করা, webhook চালু করা, আর মেসেজ পাঠানো ও পাওয়া। Flows, Inbox আর Bot-এর ধাপগুলো পরের Phase-এ এখানে যোগ হবে।
+Meta থেকে শুধু **দুটো জিনিস** আনতে হবে: একটা permanent token আর App secret। Phone Number ID, WABA ID খোঁজা আর webhook বসানো অ্যাপ নিজেই করে।
 
 ## ১. Permanent access token (System User)
 
-1. [business.facebook.com](https://business.facebook.com) → **Settings → Users → System users → Add** খুলুন। নাম দিন, রোল দিন **Admin**।
-2. ওই System User-এ **Assign assets** চাপুন:
-   - আপনার Meta App, **Full control** দিয়ে
-   - আপনার WhatsApp Account, **Full control** দিয়ে
-3. **Generate new token** চাপুন। App বাছুন, Expiry দিন **Never**।
-4. Permission-এ টিক দিন:
-   - `whatsapp_business_messaging`
-   - `whatsapp_business_management`
-5. টোকেনটা কপি করে রাখুন। এটা একবারই দেখায়।
+1. [business.facebook.com/settings](https://business.facebook.com/settings) → **Users → System users → Add** খুলুন। নাম দিন (যেমন `office-app`), রোল দিন **Admin**।
+2. নতুন System User বাছুন → **Assign assets** চাপুন:
+   - **Apps** → আপনার Meta App → **Full control**
+   - **WhatsApp accounts** → আপনার WhatsApp Business Account → **Full control**
+3. **Generate new token** চাপুন:
+   - App: আপনার Meta App
+   - Token expiration: **Never**
+   - Permissions: `whatsapp_business_messaging` আর `whatsapp_business_management`
+4. টোকেনটা (`EAA...` দিয়ে শুরু) কপি করে রাখুন। এটা একবারই দেখায়।
 
-## ২. প্রয়োজনীয় ID আর secret
+## ২. App secret
 
-- **Phone Number ID** আর **WhatsApp Business Account ID (WABA ID):** Meta App dashboard → **WhatsApp → API Setup** পেজে পাবেন।
-- **App secret:** Meta App dashboard → **App settings → Basic → App secret → Show**।
+[developers.facebook.com/apps](https://developers.facebook.com/apps) → আপনার App → **App settings → Basic** → **App secret**-এর পাশে **Show** চাপুন (ফেসবুক পাসওয়ার্ড চাইবে) → কপি করুন।
 
-## ৩. অ্যাপে নম্বর যোগ করুন
+এটা সেই App হতে হবে, যেটা টোকেন বানানোর সময় বেছেছিলেন।
 
-1. Admin → **WhatsApp** → **Add number** খুলে ঘরগুলো পূরণ করুন।
-2. নম্বরের পেজ খুলে **Test connection** চাপুন। নম্বরের নাম, quality rating আর messaging limit দেখালে বুঝবেন কানেকশন ঠিক আছে।
-3. **Subscribe app to WABA** চাপুন। এটা না করলে webhook আসবে না।
+## ৩. অ্যাপে Connect করুন
 
-## ৪. Webhook
+1. Admin → **WhatsApp** → **Connect WhatsApp**-এ টোকেন আর App secret বসিয়ে **Find my numbers** চাপুন।
+2. আপনার WhatsApp নম্বরগুলোর তালিকা আসবে। যেটা চালাতে চান টিক দিয়ে **Connect selected** চাপুন।
+3. অ্যাপ নিজেই তিনটে কাজ করবে:
+   - নম্বর সেভ করবে
+   - Meta-তে webhook-এর URL বসিয়ে `messages` subscribe করবে
+   - টেমপ্লেট sync করবে
+4. নম্বর খুলে **Test connection** চাপুন। নাম আর quality rating দেখালে সব ঠিক আছে।
 
-1. Meta App dashboard → **WhatsApp → Configuration → Webhook → Edit** খুলুন।
-2. অ্যাপের নম্বর পেজে যে **Callback URL** আর **Verify token** দেখায়, সেগুলো এখানে বসিয়ে **Verify and save** চাপুন।
-3. **Webhook fields → messages → Subscribe** চাপুন।
+**সাবধান:** Connect করলে ওই নম্বরের মেসেজ এই অ্যাপে আসতে শুরু করে। আগের কোনো সার্ভিস আর মেসেজ পাবে না।
+
+মেসেজ আসা বন্ধ হলে নম্বর পেজে **Reconnect webhook** চাপুন।
+
+## ৪. সমস্যা হলে
+
+| এরর | মানে |
+|---|---|
+| token is not valid | টোকেন মুছে ফেলা হয়েছে বা ভুল কপি হয়েছে। ধাপ ১ আবার করুন। |
+| App secret does not belong | অন্য App-এর secret দিয়েছেন। টোকেন যে App দিয়ে বানানো, সেটার secret দিন। |
+| token has no WhatsApp account | ধাপ ১.২-এ WhatsApp account assign করা হয়নি, অথবা permission টিক দেওয়া হয়নি। |
+| webhook ... error | সাইটটা https-এ খুলছে কিনা দেখুন। তারপর **Reconnect webhook** চাপুন। |
 
 ## ৫. Cron job (জরুরি)
 
-cPanel → **Cron Jobs** → **Once Per Minute** বাছুন, তারপর এই কমান্ড দিন:
+**Hostinger:** hPanel → **Advanced → Cron Jobs** → **Custom** → প্রতি মিনিট (`* * * * *`) বাছুন, তারপর এই কমান্ড দিন:
 
 ```
-/usr/local/bin/php /home/CPANELUSER/inbox.yourcompany.com/cron.php
+/usr/bin/php /home/u660690445/domains/gentle-darkgreen-oryx-83.hostingersite.com/public_html/cron.php
 ```
+
+পাথ মিলিয়ে নিন: hPanel → File Manager-এ `cron.php` যে ফোল্ডারে আছে।
+
+**cPanel:** Cron Jobs → Once Per Minute → `/usr/local/bin/php /home/CPANELUSER/your-folder/cron.php`
 
 Webhook আসা প্রতিটা মেসেজ প্রথমে একটা টেবিলে জমা হয়। বেশিরভাগ হোস্টিংয়ে সঙ্গে সঙ্গেই প্রসেস হয়ে যায়। না হলে এই cron এক মিনিটের মধ্যে প্রসেস করে। কোনো মেসেজ ৫ বার চেষ্টার পরও প্রসেস না হলে Admin → WhatsApp পেজে **Failed** হিসেবে দেখায়।
 
 ## ৬. পরীক্ষা করুন
 
-1. **Sync templates** চাপুন।
-2. নম্বর পেজের **Send a test message** থেকে নিজের ফোনে `hello_world` টেমপ্লেট পাঠান।
-3. ফোন থেকে উত্তর দিন। **Recent messages**-এ মেসেজটা দেখাবে।
-4. এখন ২৪ ঘণ্টার মধ্যে সাধারণ টেক্সটও পাঠানো যাবে।
+1. নম্বর পেজের **Send a test message** থেকে নিজের ফোনে `hello_world` টেমপ্লেট পাঠান।
+2. ফোন থেকে উত্তর দিন। **Recent messages**-এ মেসেজটা দেখাবে।
+3. এখন ২৪ ঘণ্টার মধ্যে সাধারণ টেক্সটও পাঠানো যাবে।
 
 ## ৭. সোলার লিড বট চালু করুন
 

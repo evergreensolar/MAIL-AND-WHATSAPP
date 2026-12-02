@@ -42,6 +42,89 @@ function wa_account_by_phone(string $phoneNumberId): ?array
     return $a ? wa_decrypt_account($a) : null;
 }
 
+/* ---------------- connect: discover numbers + set webhook ---------------- */
+
+/** WABA ids a token may use, from Meta's debug_token answer. */
+function wa_scope_wabas(array $debug): array
+{
+    $ids = [];
+    foreach ($debug['granular_scopes'] ?? [] as $s) {
+        if (in_array($s['scope'] ?? '', ['whatsapp_business_management', 'whatsapp_business_messaging'], true)) {
+            foreach ($s['target_ids'] ?? [] as $id) {
+                $ids[(string) $id] = true;
+            }
+        }
+    }
+    return array_map('strval', array_keys($ids)); // numeric keys come back as int
+}
+
+/**
+ * Checks token + app secret and lists every WhatsApp number the token can use.
+ * Returns [app id, [['waba_id', 'waba_name', 'phone_number_id', 'display', 'verified_name', 'quality'], ...]].
+ */
+function wa_discover(string $token, string $secret): array
+{
+    $acc = ['token' => $token];
+    $dbg = wa_api($acc, 'GET', 'debug_token?input_token=' . urlencode($token))['data'] ?? [];
+    if (empty($dbg['is_valid'])) {
+        throw new WaError('This token is not valid (expired or revoked). Generate a new one.');
+    }
+    $appId = (string) ($dbg['app_id'] ?? '');
+    try { // a wrong app secret makes Meta reject the proof
+        wa_api($acc, 'GET', $appId . '?fields=name&appsecret_proof=' . hash_hmac('sha256', $token, $secret));
+    } catch (WaError) {
+        throw new WaError('The App secret does not belong to this token\'s app. Copy it again from App settings → Basic.');
+    }
+    $wabas = wa_scope_wabas($dbg);
+    if (!$wabas) {
+        throw new WaError('This token has no WhatsApp account. Business Settings → System users → Assign assets: add your WhatsApp account (Full control), then generate the token again with whatsapp_business_management + whatsapp_business_messaging.');
+    }
+    $numbers = [];
+    foreach ($wabas as $w) {
+        try {
+            $name = wa_api($acc, 'GET', "$w?fields=name")['name'] ?? $w;
+            foreach (wa_api($acc, 'GET', "$w/phone_numbers?fields=id,display_phone_number,verified_name,quality_rating")['data'] ?? [] as $p) {
+                $numbers[] = ['waba_id' => $w, 'waba_name' => $name, 'phone_number_id' => (string) $p['id'],
+                    'display' => $p['display_phone_number'] ?? '', 'verified_name' => $p['verified_name'] ?? '', 'quality' => $p['quality_rating'] ?? ''];
+            }
+        } catch (WaError) {
+            continue; // an id in the token that is not a WABA we can read
+        }
+    }
+    return [$appId, $numbers];
+}
+
+/** The app id behind an account's token. */
+function wa_app_id(array $acc): string
+{
+    return (string) (wa_api($acc, 'GET', 'debug_token?input_token=' . urlencode($acc['token']))['data']['app_id'] ?? '');
+}
+
+/**
+ * Points Meta's webhook at this app: app-level URL + "messages" field, then this WABA
+ * subscribed with an override URL (wins over any URL an older service set for it).
+ * Meta calls our webhook GET to verify, so the account row must already be saved.
+ */
+function wa_connect_webhook(array $acc, string $webhookUrl, string $appId = ''): void
+{
+    $appId = $appId ?: wa_app_id($acc);
+    wa_api(['token' => $appId . '|' . $acc['secret']], 'POST', "$appId/subscriptions", [
+        'object' => 'whatsapp_business_account',
+        'callback_url' => $webhookUrl,
+        'verify_token' => $acc['verify_token'],
+        'fields' => 'messages',
+    ]);
+    wa_api($acc, 'POST', $acc['waba_id'] . '/subscribed_apps', [
+        'override_callback_uri' => $webhookUrl,
+        'verify_token' => $acc['verify_token'],
+    ]);
+}
+
+function wa_webhook_url(): string
+{
+    return 'https://' . ($_SERVER['HTTP_HOST'] ?? 'your-domain') . rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/') . '/webhooks/whatsapp';
+}
+
 /* ---------------- webhook security ---------------- */
 
 /** Meta signs the raw body: X-Hub-Signature-256: sha256=<hex HMAC with the app secret>. */
@@ -79,7 +162,8 @@ function wa_verify_token_ok(string $token): bool
  */
 function wa_api(array $acc, string $method, string $path, ?array $body = null, bool $multipart = false): array
 {
-    $url = 'https://graph.facebook.com/' . WA_GRAPH_VERSION . '/' . ltrim($path, '/');
+    $base = getenv('WA_GRAPH_BASE') ?: 'https://graph.facebook.com/'; // env override is for tests only
+    $url = $base . WA_GRAPH_VERSION . '/' . ltrim($path, '/');
     for ($try = 1; ; $try++) {
         $headers = ['Authorization: Bearer ' . $acc['token']];
         $opts = [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30];

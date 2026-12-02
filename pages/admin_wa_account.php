@@ -31,8 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 break;
 
             case 'subscribe':
-                wa_api($acc, 'POST', $acc['waba_id'] . '/subscribed_apps');
-                flash('This Meta app now receives webhooks for the WABA.');
+                wa_connect_webhook($acc, wa_webhook_url());
+                flash('Webhook connected: Meta now sends this number\'s messages to ' . wa_webhook_url());
                 break;
 
             case 'sync':
@@ -84,8 +84,7 @@ $templates = $templates->fetchAll();
 $log = db()->prepare('SELECT m.*, c.wa_id, c.name FROM wa_messages m JOIN wa_contacts c ON c.id = m.contact_id
     WHERE m.account_id = ? ORDER BY m.id DESC LIMIT 30');
 $log->execute([$acc['id']]);
-$webhookUrl = 'https://' . // Meta accepts only https
- ($_SERVER['HTTP_HOST'] ?? 'your-domain') . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/webhooks/whatsapp';
+$webhookUrl = wa_webhook_url();
 $ticks = ['accepted' => '🕓', 'sent' => '✓', 'delivered' => '✓✓', 'read' => '✓✓ read', 'failed' => '✗ failed', 'received' => ''];
 $act = fn(string $a, string $label, string $cls = 'btn') => '<form method="post">' . csrf_field()
     . '<input type="hidden" name="action" value="' . $a . '"><button class="' . $cls . '">' . $label . '</button></form>';
@@ -94,12 +93,12 @@ page_start($acc['name'], 'admin');
 ?>
 <p><a href="<?= e(url(['page' => 'admin_whatsapp'])) ?>">← All numbers</a></p>
 <h1><?= e($acc['name']) ?></h1>
-<div class="bar"><a class="btn primary" href="<?= e(url(['page' => 'admin_wa_bot', 'id' => $acc['id']])) ?>">Lead bot & leads</a><?= $act('test', 'Test connection') ?><?= $act('subscribe', 'Subscribe app to WABA') ?><?= $act('sync', 'Sync templates') ?></div>
+<div class="bar"><a class="btn primary" href="<?= e(url(['page' => 'admin_wa_bot', 'id' => $acc['id']])) ?>">Lead bot & leads</a><?= $act('test', 'Test connection') ?><?= $act('subscribe', 'Reconnect webhook') ?><?= $act('sync', 'Sync templates') ?></div>
 
 <div class="grid2">
 <section class="card">
-  <h2>Webhook settings for Meta</h2>
-  <p class="muted small">Meta App → WhatsApp → Configuration → Webhook → Edit. Then subscribe to the <code>messages</code> field.</p>
+  <h2>Webhook</h2>
+  <p class="muted small">Set in Meta automatically when the number was connected. If messages stop arriving, press <strong>Reconnect webhook</strong>.</p>
   <dl class="meta">
     <dt>Callback URL</dt><dd><code><?= e($webhookUrl) ?></code></dd>
     <dt>Verify token</dt><dd><code><?= e($acc['verify_token']) ?></code></dd>
