@@ -1,0 +1,175 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Office Mail preview</title><style>
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --text: #1d2330;
+  --muted: #697386;
+  --line: #e1e4ea;
+  --accent: #1f5fbf;
+  --accent-text: #ffffff;
+  --hover: #eef2f8;
+  --ok-bg: #e7f5ec; --ok-text: #17643a;
+  --err-bg: #fdecec; --err-text: #a3261f;
+  --radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171d; --surface: #1c2028; --text: #e6e9ef; --muted: #98a1b3; --line: #2d333f;
+    --accent: #5b93e6; --accent-text: #0d1117; --hover: #252b36;
+    --ok-bg: #173324; --ok-text: #8fd9ac; --err-bg: #3a1c1c; --err-text: #f2a39d;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.25rem; margin: 0 0 16px; }
+h2 { font-size: 1.05rem; margin: 0 0 12px; }
+.small { font-size: .85rem; }
+.muted { color: var(--muted); }
+
+/* top bar */
+.top { display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.brand { font-weight: 700; font-size: 1.05rem; color: var(--text); }
+.top nav { display: flex; align-items: center; gap: 16px; margin-left: auto; flex-wrap: wrap; }
+.top nav form { margin: 0; }
+.me { color: var(--muted); font-size: .9rem; }
+main { padding: 16px; max-width: 1280px; margin: 0 auto; }
+
+/* forms */
+label { display: block; margin-bottom: 12px; font-size: .9rem; color: var(--muted); }
+input:not([type=checkbox]), textarea, select { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+input:focus, textarea:focus, .btn:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+textarea { resize: vertical; }
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px 4px; margin: 0 0 16px; }
+legend { font-weight: 600; padding: 0 6px; }
+.addon { display: flex; align-items: stretch; margin-top: 4px; }
+.addon input { margin: 0; border-radius: 6px 0 0 6px; }
+.addon select { margin: 0; width: auto; max-width: 55%; border-radius: 0 6px 6px 0; border-left: 0; }
+.addon span { display: flex; align-items: center; padding: 0 10px; background: var(--hover); border: 1px solid var(--line); border-left: 0; color: var(--text); white-space: nowrap; }
+
+.btn { display: inline-block; padding: 8px 14px; font: inherit; font-size: .9rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; text-align: center; }
+.btn:hover { background: var(--hover); text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.btn.danger { color: var(--err-text); border-color: var(--err-text); }
+button.link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
+
+/* cards & layout */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.card.narrow { max-width: 380px; margin: 48px auto; }
+.card.wide { max-width: 720px; margin: 24px auto; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.grid2 .card { margin: 0; }
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.bar form { margin: 0; }
+form.inline { display: flex; gap: 6px; align-items: center; margin: 0; }
+form.inline select { margin: 0; width: auto; }
+.note { padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: .9rem; }
+.note.ok { background: var(--ok-bg); color: var(--ok-text); }
+.note.error { background: var(--err-bg); color: var(--err-text); }
+.danger-zone { border-color: var(--err-text); }
+.checks { list-style: none; padding: 0; margin: 0 0 16px; font-size: .9rem; }
+.checks .ok { color: var(--ok-text); }
+.checks .bad { color: var(--err-text); font-weight: 600; }
+
+/* mail */
+.mail { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: start; }
+.folders .btn { width: 100%; margin-bottom: 12px; }
+.folders nav a { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 6px; color: var(--text); }
+.folders nav a:hover { background: var(--hover); text-decoration: none; }
+.folders nav a.on { background: var(--hover); font-weight: 600; }
+.count { color: var(--accent); }
+.list, .read { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; min-width: 0; }
+.search { display: flex; gap: 8px; margin-bottom: 8px; }
+.search input { margin: 0; }
+.msgs { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.msgs td { padding: 9px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msgs tr:hover { background: var(--hover); }
+.msgs a { color: var(--text); display: block; overflow: hidden; text-overflow: ellipsis; }
+.msgs .ck { width: 32px; }
+.msgs .who { width: 28%; }
+.msgs .date { width: 100px; text-align: right; color: var(--muted); font-size: .85rem; }
+.msgs .unread a { font-weight: 700; }
+.pager { margin-left: auto; display: flex; gap: 12px; }
+.empty { color: var(--muted); padding: 32px 0; text-align: center; }
+.meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0 0 8px; font-size: .9rem; }
+.meta dt { color: var(--muted); }
+.meta dd { margin: 0; overflow-wrap: anywhere; }
+.body { width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+iframe.body { height: 70vh; background: #fff; }
+pre.plain { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; font: inherit; margin: 0; }
+.atts { padding-left: 18px; }
+.compose { margin: 0; }
+.data { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.data th, .data td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.data th { color: var(--muted); font-weight: 600; }
+
+@media (max-width: 720px) {
+  .mail { grid-template-columns: 1fr; }
+  .folders nav { display: flex; gap: 4px; overflow-x: auto; }
+  .msgs .who { width: 35%; }
+  .msgs .date { width: 70px; }
+  .msgs .subj { display: none; }
+  .me { display: none; }
+}
+.shot{margin:28px 0 8px;font:600 .8rem system-ui;color:var(--muted);letter-spacing:.02em}
+.frame{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.tag{display:inline-block;background:#fff4d6;color:#7a5200;border-radius:4px;padding:1px 6px;font-size:.75rem;margin-left:6px}
+select{display:block;width:100%;margin-top:4px;padding:8px 10px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+</style></head><body><main>
+<p class="muted small">This is a static picture of the screens with made-up data. The real app fills it from your mail server.</p>
+
+<div class="shot">1 · INBOX (what every employee sees)</div>
+<div class="frame">
+<header class="top"><a class="brand" href="#">Your Company</a><nav><a href="#">Inbox</a><a href="#">Compose</a><a href="#">Settings</a><span class="me">rahim@yourcompany.com</span><button class="link">Sign out</button></nav></header>
+<main><div class="mail">
+<aside class="folders"><a class="btn primary" href="#">Compose</a><nav><a class="on" href="#">Inbox <b class="count">3</b></a><a href="#">Drafts</a><a href="#">Sent</a><a href="#">Spam</a><a href="#">Trash</a></nav></aside>
+<section class="list">
+<form class="search"><input type="search" placeholder="Search in Inbox"><button class="btn" type="button">Search</button></form>
+<table class="msgs">
+<tr class="unread"><td class="ck"><input type="checkbox"></td><td class="who"><a href="#">Anika Das</a></td><td class="subj"><a href="#">Site visit report – Barasat rooftop 12 kW</a></td><td class="date">10:42</td></tr>
+<tr class="unread"><td class="ck"><input type="checkbox"></td><td class="who"><a href="#">Panel Supplier</a></td><td class="subj"><a href="#">Revised quotation for 540 Wp panels</a></td><td class="date">09:15</td></tr>
+<tr class="unread"><td class="ck"><input type="checkbox"></td><td class="who"><a href="#">Accounts</a></td><td class="subj"><a href="#">November invoices – please approve</a></td><td class="date">08:03</td></tr>
+<tr><td class="ck"><input type="checkbox"></td><td class="who"><a href="#">Sourav Pal</a></td><td class="subj"><a href="#">Re: Inverter warranty claim</a></td><td class="date">30 Nov 2026</td></tr>
+<tr><td class="ck"><input type="checkbox"></td><td class="who"><a href="#">Customer Care</a></td><td class="subj"><a href="#">Net-metering application approved</a></td><td class="date">29 Nov 2026</td></tr>
+</table>
+<div class="bar"><button class="btn" type="button">Delete selected</button><span class="pager"><span class="muted">1 / 1 (5)</span></span></div>
+</section></div></main></div>
+
+<div class="shot">2 · ADMIN → MAILBOXES (all domains, pick the domain when creating)</div>
+<div class="frame">
+<header class="top"><a class="brand" href="#">Your Company</a><nav><a href="#">Mailboxes</a><a href="#">Domains</a><a href="#">Settings</a><button class="link">Sign out</button></nav></header>
+<main><div class="grid2">
+<section class="card"><h1>Mailboxes <span class="muted">(6)</span></h1>
+<table class="data"><thead><tr><th>Email</th><th>Name</th><th>Used / Quota</th><th></th></tr></thead><tbody>
+<tr><td>accounts@yourcompany.com</td><td>Accounts</td><td>210 MB / 2 GB</td><td><a href="#">Manage</a></td></tr>
+<tr><td>anika@yourcompany.com</td><td>Anika Das</td><td>88 MB / 1 GB</td><td><a href="#">Manage</a></td></tr>
+<tr><td>info@yourcompany.com</td><td>Info</td><td>1.2 GB / 2 GB</td><td><a href="#">Manage</a></td></tr>
+<tr><td>rahim@yourcompany.com</td><td>Rahim Uddin</td><td>402 MB / 1 GB</td><td><a href="#">Manage</a></td></tr>
+<tr><td>leads@sales.yourcompany.com</td><td>Sales Leads</td><td>35 MB / 1 GB</td><td><a href="#">Manage</a></td></tr>
+<tr><td>offers@news.yourcompany.com</td><td>Offers</td><td>4 MB / 512 MB</td><td><a href="#">Manage</a></td></tr>
+</tbody></table></section>
+<form class="card"><h1>Create mailbox</h1>
+<label>Email address <span class="addon"><input placeholder="rahim"><span>@</span><select><option>yourcompany.com</option><option>sales.yourcompany.com</option><option>news.yourcompany.com</option></select></span></label>
+<label>Full name <input placeholder="Rahim Uddin"></label><label>Password <input type="password"></label>
+<label>Storage quota (MB, 0 = unlimited) <input value="1024"></label><button class="btn primary" type="button">Create</button></form>
+</div></main></div>
+
+<div class="shot">3 · ADMIN → DOMAINS</div>
+<div class="frame"><main><div class="grid2">
+<section class="card"><h1>Domains</h1>
+<table class="data"><thead><tr><th>Domain</th><th>Role</th><th>Mailboxes</th><th>SPF</th><th>DKIM</th><th></th></tr></thead><tbody>
+<tr><td>yourcompany.com</td><td>Main</td><td>4</td><td>✓</td><td>✓</td><td></td></tr>
+<tr><td>sales.yourcompany.com</td><td><form class="inline"><select><option>Department</option><option>Marketing</option></select><button class="btn" type="button">Save</button></form></td><td>1</td><td>✓</td><td>✓</td><td><button class="link">Remove</button></td></tr>
+<tr><td>news.yourcompany.com</td><td><form class="inline"><select><option>Marketing</option><option>Department</option></select><button class="btn" type="button">Save</button></form></td><td>1</td><td>✓</td><td>✗</td><td><button class="link">Remove</button></td></tr>
+</tbody></table>
+<p class="muted small">✗ in SPF or DKIM: cPanel → Email Deliverability → Repair for that domain.</p>
+<div class="note error"><strong>Marketing domains:</strong> send newsletters and bulk mail through a mail service (Brevo, Mailchimp, Amazon SES), not this server. All domains here share one server and IP.</div></section>
+<form class="card"><h1>Add domain</h1>
+<label>Domain or subdomain <input placeholder="support.yourcompany.com"></label>
+<label>Role <select><option>Department (normal office mail)</option><option>Marketing</option></select></label>
+<button class="btn primary" type="button">Add</button>
+<p class="muted small">The domain must already exist on your cPanel account (cPanel → Domains).</p></form>
+</div></main></div>
+</main></body></html>

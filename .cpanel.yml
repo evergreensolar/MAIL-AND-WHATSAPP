@@ -1,0 +1,8 @@
+---
+# cPanel → Git Version Control → "Deploy HEAD Commit" runs these lines.
+# CHANGE the path below to your (sub)domain's folder, e.g. /home/CPANELUSER/inbox.yourcompany.com/
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/CPANELUSER/inbox.yourcompany.com/
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/cp -R index.php install.php inc pages assets .htaccess .user.ini $DEPLOYPATH

@@ -1,0 +1,13 @@
+Options -Indexes
+DirectoryIndex index.php
+
+# Secrets and repo files must never be downloadable
+<FilesMatch "^(config\.php|\.cpanel\.yml|\.user\.ini|README\.md|\.gitignore)$">
+  Require all denied
+</FilesMatch>
+
+# Force HTTPS (passwords travel through this app)
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
