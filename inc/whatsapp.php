@@ -429,6 +429,7 @@ function wa_store_inbound(array $acc, array $m, string $name): void
     $ts = (int) ($m['timestamp'] ?? time());
     db()->prepare('UPDATE wa_contacts SET last_inbound_at = GREATEST(COALESCE(last_inbound_at, 0), ?) WHERE id = ?')
         ->execute([$ts, $contact['id']]);
+    $contact['last_inbound_at'] = max((int) $contact['last_inbound_at'], $ts);
 
     [$type, $body, $mediaId] = wa_parse_message($m);
     $ins = db()->prepare('INSERT IGNORE INTO wa_messages (account_id, contact_id, direction, wa_message_id, type, body, media_id, status, raw, ts)
@@ -437,8 +438,14 @@ function wa_store_inbound(array $acc, array $m, string $name): void
     if ($ins->rowCount() === 0) {
         return; // Meta re-delivered a message we already have
     }
+    $id = (int) db()->lastInsertId();
+    try {
+        lead_bot($acc, $contact, $m);
+    } catch (RuntimeException $e) { // a bot failure must not lose the message
+        error_log('lead_bot: ' . $e->getMessage());
+        db()->prepare('UPDATE wa_messages SET error = ? WHERE id = ?')->execute(['Bot: ' . $e->getMessage(), $id]);
+    }
     if ($mediaId) {
-        $id = (int) db()->lastInsertId();
         try {
             [$path, $mime] = wa_download_media($acc, $mediaId);
             db()->prepare('UPDATE wa_messages SET media_path = ?, media_mime = ? WHERE id = ?')->execute([$path, $mime, $id]);

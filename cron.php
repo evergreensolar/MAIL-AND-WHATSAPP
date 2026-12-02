@@ -24,5 +24,16 @@ foreach ($ids as $id) {
     wa_run_event((int) $id);
 }
 
+// ERP was down: retry failed leads every 10 minutes, 5 tries
+$leads = db()->prepare("SELECT id FROM wa_leads WHERE status = 'erp_failed' AND erp_attempts < 5 AND updated_at < ?");
+$leads->execute([time() - 600]);
+foreach ($leads->fetchAll(PDO::FETCH_COLUMN) as $id) {
+    try {
+        lead_push((int) $id);
+    } catch (RuntimeException $e) {
+        error_log('lead retry ' . $id . ': ' . $e->getMessage());
+    }
+}
+
 // Keep the queue table small
 db()->prepare("DELETE FROM wa_events WHERE status = 'done' AND received_at < ?")->execute([time() - 30 * 86400]);

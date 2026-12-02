@@ -3,7 +3,7 @@ defined('APP') or exit;
 
 const PER_PAGE = 50;
 
-const SCHEMA_VERSION = '2'; // bump whenever SCHEMA changes
+const SCHEMA_VERSION = '3'; // bump whenever SCHEMA changes
 
 const SCHEMA = [
     "CREATE TABLE IF NOT EXISTS settings (
@@ -87,6 +87,22 @@ const SCHEMA = [
         components MEDIUMTEXT NOT NULL,
         synced_at INT NOT NULL,
         UNIQUE KEY acc_name_lang (account_id, name, language)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS wa_leads (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        account_id INT NOT NULL,
+        contact_id INT NOT NULL,
+        flow_token VARCHAR(64) NOT NULL UNIQUE,
+        property_type VARCHAR(20) NOT NULL,
+        status VARCHAR(20) NOT NULL,
+        answers TEXT NULL,
+        inquiry_no VARCHAR(100) NULL,
+        erp_error TEXT NULL,
+        erp_attempts TINYINT NOT NULL DEFAULT 0,
+        created_at INT NOT NULL,
+        updated_at INT NOT NULL,
+        INDEX contact (contact_id),
+        INDEX status_updated (status, updated_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     "CREATE TABLE IF NOT EXISTS login_attempts (
         id INT AUTO_INCREMENT PRIMARY KEY,

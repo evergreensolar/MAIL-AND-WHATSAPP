@@ -94,7 +94,7 @@ page_start($acc['name'], 'admin');
 ?>
 <p><a href="<?= e(url(['page' => 'admin_whatsapp'])) ?>">← All numbers</a></p>
 <h1><?= e($acc['name']) ?></h1>
-<div class="bar"><?= $act('test', 'Test connection') ?><?= $act('subscribe', 'Subscribe app to WABA') ?><?= $act('sync', 'Sync templates') ?></div>
+<div class="bar"><a class="btn primary" href="<?= e(url(['page' => 'admin_wa_bot', 'id' => $acc['id']])) ?>">Lead bot & leads</a><?= $act('test', 'Test connection') ?><?= $act('subscribe', 'Subscribe app to WABA') ?><?= $act('sync', 'Sync templates') ?></div>
 
 <div class="grid2">
 <section class="card">

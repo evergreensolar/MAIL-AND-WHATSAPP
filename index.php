@@ -5,7 +5,7 @@ require __DIR__ . '/inc/bootstrap.php';
 $routes = [
     'login' => 0, 'logout' => 0, 'admin_login' => 0, 'admin_logout' => 0,
     'mail' => 1, 'read' => 1, 'att' => 1, 'compose' => 1, 'delete' => 1, 'settings' => 1,
-    'admin' => 2, 'admin_mailbox' => 2, 'admin_domains' => 2, 'admin_whatsapp' => 2, 'admin_wa_account' => 2, 'admin_settings' => 2,
+    'admin' => 2, 'admin_mailbox' => 2, 'admin_domains' => 2, 'admin_whatsapp' => 2, 'admin_wa_account' => 2, 'admin_wa_bot' => 2, 'admin_settings' => 2,
 ];
 
 $page = (string) ($_GET['page'] ?? 'mail');

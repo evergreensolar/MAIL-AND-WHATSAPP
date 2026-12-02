@@ -10,6 +10,7 @@ require __DIR__ . '/imap.php';
 require __DIR__ . '/send.php';
 require __DIR__ . '/cpanel.php';
 require __DIR__ . '/whatsapp.php';
+require __DIR__ . '/leadbot.php';
 
 if (!defined('NO_SESSION')) { // webhooks and cron have no browser session
     start_session();
