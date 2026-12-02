@@ -15,6 +15,12 @@ function check(string $name, bool $ok): void
     $fail += $ok ? 0 : 1;
 }
 
+/* encryption */
+$enc = encrypt_str('tok€n');
+check('encrypt round-trip', decrypt_str($enc) === 'tok€n' && decrypt_str(encrypt_str('')) === '');
+$raw = base64_decode($enc); $raw[30] = chr(ord($raw[30]) ^ 1);
+check('tampered ciphertext is rejected', decrypt_str(base64_encode($raw)) === '' && decrypt_str('junk') === '');
+
 /* templating */
 check('fill plain', lead_fill('Hi {{name}}, no. {{ inquiry_no }}', ['name' => 'Rahim', 'inquiry_no' => 'A1']) === 'Hi Rahim, no. A1');
 check('fill missing var is empty', lead_fill('{{nope}}x', []) === 'x');

@@ -21,8 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (isset(domain_list()[$domain])) {
                 throw new InvalidArgumentException("$domain is already added.");
             }
-            $d = cpanel('list_domains', [], 'DomainInfo');
-            $onAccount = array_merge([$d['main_domain'] ?? ''], $d['addon_domains'] ?? [], $d['sub_domains'] ?? [], $d['parked_domains'] ?? []);
+            $d = setting('cpanel_user') !== '' ? cpanel('list_domains', [], 'DomainInfo') : null; // no cPanel (e.g. Hostinger): trust the admin
+            $onAccount = $d ? array_merge([$d['main_domain'] ?? ''], $d['addon_domains'] ?? [], $d['sub_domains'] ?? [], $d['parked_domains'] ?? []) : [$domain];
             if (!in_array($domain, array_map('strtolower', $onAccount), true)) {
                 throw new InvalidArgumentException("$domain is not on this cPanel account. Create it first in cPanel → Domains, then add it here.");
             }

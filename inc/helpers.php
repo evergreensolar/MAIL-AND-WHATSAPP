@@ -247,25 +247,25 @@ function csrf_check(): void
     }
 }
 
-/* ---- encryption (mail password in session, cPanel token in DB) ---- */
+/* ---- encryption (mail password in session, API tokens in DB) ----
+ * AES-256-GCM via openssl (every host has it; sodium is often missing on Hostinger).
+ * Stored as base64(iv 12 bytes . tag 16 bytes . ciphertext). */
 
 function encrypt_str(string $plain): string
 {
-    $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-    return base64_encode($nonce . sodium_crypto_secretbox($plain, $nonce, base64_decode(cfg('app_key'))));
+    $iv = random_bytes(12);
+    $ct = openssl_encrypt($plain, 'aes-256-gcm', base64_decode(cfg('app_key')), OPENSSL_RAW_DATA, $iv, $tag);
+    return base64_encode($iv . $tag . $ct);
 }
 
 function decrypt_str(string $enc): string
 {
     $raw = base64_decode($enc, true);
-    if ($raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
+    if ($raw === false || strlen($raw) < 28) {
         return '';
     }
-    $plain = sodium_crypto_secretbox_open(
-        substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
-        substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
-        base64_decode(cfg('app_key'))
-    );
+    $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', base64_decode(cfg('app_key')), OPENSSL_RAW_DATA,
+        substr($raw, 0, 12), substr($raw, 12, 16));
     return $plain === false ? '' : $plain;
 }
 

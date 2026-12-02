@@ -19,7 +19,7 @@ $checks = [
     'PHP 8.1 or newer' => PHP_VERSION_ID >= 80100,
     'PHP extension: imap' => extension_loaded('imap'),
     'PHP extension: pdo_mysql' => extension_loaded('pdo_mysql'),
-    'PHP extension: sodium' => extension_loaded('sodium'),
+    'PHP extension: openssl' => extension_loaded('openssl'),
     'PHP extension: curl' => extension_loaded('curl'),
     'PHP extension: mbstring' => extension_loaded('mbstring'),
     'PHP extension: iconv' => extension_loaded('iconv'),
@@ -31,7 +31,13 @@ $v = [
     'db_host' => 'localhost', 'db_name' => '', 'db_user' => '',
     'company_name' => '', 'domain' => '', 'timezone' => date_default_timezone_get(),
     'admin_user' => 'admin', 'cpanel_user' => '',
+    'imap_host' => 'localhost', 'smtp_host' => 'localhost',
 ];
+// Hostinger runs mail on separate servers, not on this machine
+if (str_contains(($_SERVER['HTTP_HOST'] ?? '') . gethostname(), 'hostinger') || str_contains((string) gethostname(), 'hstgr')) {
+    $v['imap_host'] = 'imap.hostinger.com';
+    $v['smtp_host'] = 'smtp.hostinger.com';
+}
 $errors = [];
 
 if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -43,7 +49,7 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $dbPass = (string) ($_POST['db_pass'] ?? '');
     $adminPass = (string) ($_POST['admin_pass'] ?? '');
 
-    $errors = settings_errors(['domain' => $v['domain'], 'timezone' => $v['timezone']]);
+    $errors = settings_errors(['domain' => $v['domain'], 'timezone' => $v['timezone'], 'imap_host' => $v['imap_host'], 'smtp_host' => $v['smtp_host']]);
     if (!ALLOW_REMOTE_DB && !is_local($v['db_host'])) {
         $errors[] = 'Database host must be localhost (see ALLOW_REMOTE_DB in install.php).';
     }
@@ -64,7 +70,7 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $CONFIG = [
                 'db' => ['host' => $v['db_host'], 'name' => $v['db_name'], 'user' => $v['db_user'], 'pass' => $dbPass],
-                'app_key' => base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)),
+                'app_key' => base64_encode(random_bytes(32)),
             ];
             foreach (SCHEMA as $sql) {
                 db()->exec($sql);
@@ -78,8 +84,8 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 'company_name' => $v['company_name'],
                 'domain' => $v['domain'],
                 'timezone' => $v['timezone'],
-                'imap_host' => 'localhost', 'imap_port' => '993',
-                'smtp_host' => 'localhost', 'smtp_port' => '465',
+                'imap_host' => $v['imap_host'], 'imap_port' => '993',
+                'smtp_host' => $v['smtp_host'], 'smtp_port' => '465',
                 'cpanel_host' => 'localhost',
                 'cpanel_user' => $v['cpanel_user'],
                 'cpanel_token' => $token !== '' ? encrypt_str($token) : '',
@@ -115,7 +121,7 @@ page_start('Install', 'none');
     <?php endforeach; ?>
   </ul>
   <?php if (!$ready): ?>
-    <div class="note error">Fix the items marked ✗ first. In cPanel → <em>Select PHP Version</em>, choose PHP 8.1, 8.2 or 8.3 and tick the <strong>imap</strong> extension.</div>
+    <div class="note error">Fix the items marked ✗ first. In cPanel → <em>Select PHP Version</em>, choose PHP 8.1, 8.2 or 8.3 and tick the missing extensions. Hostinger: hPanel → Advanced → PHP Configuration → PHP extensions.</div>
   <?php else: ?>
 
   <?php foreach ($errors as $err): ?><div class="note error" role="alert"><?= e($err) ?></div><?php endforeach; ?>
@@ -134,6 +140,9 @@ page_start('Install', 'none');
       <label>Company name <input name="company_name" required value="<?= e($v['company_name']) ?>"></label>
       <label>Mail domain <input name="domain" required value="<?= e($v['domain']) ?>" placeholder="yourcompany.com"></label>
       <label>Timezone <input name="timezone" required value="<?= e($v['timezone']) ?>" placeholder="Asia/Dhaka or Asia/Kolkata"></label>
+      <label>Incoming mail server (IMAP) <input name="imap_host" required value="<?= e($v['imap_host']) ?>"></label>
+      <label>Outgoing mail server (SMTP) <input name="smtp_host" required value="<?= e($v['smtp_host']) ?>"></label>
+      <p class="muted small">cPanel: localhost. Hostinger: imap.hostinger.com / smtp.hostinger.com.</p>
     </fieldset>
     <fieldset>
       <legend>3. Admin account (for this app)</legend>
@@ -142,7 +151,7 @@ page_start('Install', 'none');
       <label>Confirm admin password <input name="admin_pass2" type="password" required minlength="10" autocomplete="new-password"></label>
     </fieldset>
     <fieldset>
-      <legend>4. cPanel API (lets the app create mailboxes) — can be added later</legend>
+      <legend>4. cPanel API (lets the app create mailboxes) — optional. Leave empty on Hostinger: create mailboxes in hPanel → Emails</legend>
       <label>cPanel username <input name="cpanel_user" value="<?= e($v['cpanel_user']) ?>"></label>
       <label>cPanel API token <input name="cpanel_token" type="password" placeholder="cPanel → Security → Manage API Tokens → Create"></label>
     </fieldset>
