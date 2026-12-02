@@ -74,6 +74,7 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 ->execute([$v['admin_user'], password_hash($adminPass, PASSWORD_DEFAULT)]);
             $token = post('cpanel_token');
             save_settings([
+                'schema_version' => SCHEMA_VERSION,
                 'company_name' => $v['company_name'],
                 'domain' => $v['domain'],
                 'timezone' => $v['timezone'],

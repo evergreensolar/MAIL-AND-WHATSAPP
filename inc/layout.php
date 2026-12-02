@@ -29,6 +29,7 @@ function page_start(string $title, string $area = 'mail'): void
   <?php elseif ($area === 'admin' && !empty($_SESSION['admin_id'])): ?>
     <a href="<?= e(url(['page' => 'admin'])) ?>">Mailboxes</a>
     <a href="<?= e(url(['page' => 'admin_domains'])) ?>">Domains</a>
+    <a href="<?= e(url(['page' => 'admin_whatsapp'])) ?>">WhatsApp</a>
     <a href="<?= e(url(['page' => 'admin_settings'])) ?>">Settings</a>
     <form method="post" action="<?= e(url(['page' => 'admin_logout'])) ?>"><?= csrf_field() ?><button class="link">Sign out</button></form>
   <?php endif; ?>

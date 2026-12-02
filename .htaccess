@@ -2,7 +2,7 @@ Options -Indexes
 DirectoryIndex index.php
 
 # Secrets and repo files must never be downloadable
-<FilesMatch "^(config\.php|\.cpanel\.yml|\.user\.ini|README\.md|\.gitignore)$">
+<FilesMatch "^(config\.php|cron\.php|\.cpanel\.yml|\.user\.ini|README\.md|\.gitignore)$">
   Require all denied
 </FilesMatch>
 
@@ -11,3 +11,7 @@ RewriteEngine On
 RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !=https
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Meta webhook: /webhooks/whatsapp -> webhook.php
+RewriteRule ^webhooks/whatsapp/?$ webhook.php [L,QSA]
+RedirectMatch 404 ^/?storage/

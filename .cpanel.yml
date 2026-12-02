@@ -5,4 +5,4 @@ deployment:
   tasks:
     - export DEPLOYPATH=/home/CPANELUSER/inbox.yourcompany.com/
     - /bin/mkdir -p $DEPLOYPATH
-    - /bin/cp -R index.php install.php inc pages assets .htaccess .user.ini $DEPLOYPATH
+    - /bin/cp -R index.php install.php webhook.php cron.php inc pages assets .htaccess .user.ini $DEPLOYPATH

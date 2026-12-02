@@ -3,6 +3,8 @@ defined('APP') or exit;
 
 const PER_PAGE = 50;
 
+const SCHEMA_VERSION = '2'; // bump whenever SCHEMA changes
+
 const SCHEMA = [
     "CREATE TABLE IF NOT EXISTS settings (
         k VARCHAR(64) PRIMARY KEY,
@@ -25,6 +27,66 @@ const SCHEMA = [
         domain VARCHAR(190) PRIMARY KEY,
         role VARCHAR(20) NOT NULL,
         created_at DATETIME NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    // ---- WhatsApp (times are unix seconds: no MySQL/PHP timezone mismatch) ----
+    "CREATE TABLE IF NOT EXISTS wa_accounts (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(190) NOT NULL,
+        phone_number_id VARCHAR(32) NOT NULL UNIQUE,
+        waba_id VARCHAR(32) NOT NULL,
+        access_token TEXT NOT NULL,
+        app_secret TEXT NOT NULL,
+        verify_token VARCHAR(64) NOT NULL,
+        created_at INT NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS wa_events (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+        payload MEDIUMTEXT NOT NULL,
+        status VARCHAR(10) NOT NULL,
+        attempts TINYINT NOT NULL DEFAULT 0,
+        last_error TEXT NULL,
+        received_at INT NOT NULL,
+        locked_at INT NULL,
+        INDEX status_id (status, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS wa_contacts (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        account_id INT NOT NULL,
+        wa_id VARCHAR(32) NOT NULL,
+        name VARCHAR(190) NOT NULL DEFAULT '',
+        last_inbound_at INT NULL,
+        created_at INT NOT NULL,
+        UNIQUE KEY acc_wa (account_id, wa_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS wa_messages (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+        account_id INT NOT NULL,
+        contact_id INT NOT NULL,
+        direction VARCHAR(3) NOT NULL,
+        wa_message_id VARCHAR(128) NULL UNIQUE,
+        type VARCHAR(20) NOT NULL,
+        body TEXT NOT NULL,
+        media_id VARCHAR(64) NULL,
+        media_path VARCHAR(255) NULL,
+        media_mime VARCHAR(100) NULL,
+        status VARCHAR(12) NOT NULL,
+        error TEXT NULL,
+        sent_by VARCHAR(190) NOT NULL DEFAULT '',
+        raw MEDIUMTEXT NOT NULL,
+        ts INT NOT NULL,
+        status_at INT NULL,
+        INDEX contact_id_id (contact_id, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS wa_templates (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        account_id INT NOT NULL,
+        name VARCHAR(190) NOT NULL,
+        language VARCHAR(20) NOT NULL,
+        category VARCHAR(30) NOT NULL,
+        status VARCHAR(20) NOT NULL,
+        components MEDIUMTEXT NOT NULL,
+        synced_at INT NOT NULL,
+        UNIQUE KEY acc_name_lang (account_id, name, language)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     "CREATE TABLE IF NOT EXISTS login_attempts (
         id INT AUTO_INCREMENT PRIMARY KEY,
